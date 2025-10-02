@@ -1,0 +1,7 @@
+const res = await fetch(route.pathHtml, { cache: "no-cache" });
+const html = await res.text();
+
+document.getElementById("main-page").innerHTML = html;
+
+document.title = `${route.title} - ${websiteName}`;
+showAndHideElementsForRoles();

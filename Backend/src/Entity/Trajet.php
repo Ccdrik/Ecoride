@@ -70,8 +70,6 @@ class Trajet
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Voiture $voiture = null;
 
-
-
     // --- Coordonnées GPS (nullable) ---
     #[ORM\Column(type: 'float', nullable: true, name: 'depart_lat')]
     #[Groups(['trajet:read'])]
@@ -96,93 +94,31 @@ class Trajet
 
     // -------- Getters / Setters --------
 
-    public function getId(): ?int
-    {
-        return $this->id;
-    }
+    public function getId(): ?int { return $this->id; }
 
-    public function getVilleDepart(): ?string
-    {
-        return $this->villeDepart;
-    }
+    public function getVilleDepart(): ?string { return $this->villeDepart; }
+    public function setVilleDepart(string $villeDepart): self { $this->villeDepart = $villeDepart; return $this; }
 
-    public function setVilleDepart(string $villeDepart): self
-    {
-        $this->villeDepart = $villeDepart;
-        return $this;
-    }
+    public function getVilleArrivee(): ?string { return $this->villeArrivee; }
+    public function setVilleArrivee(string $villeArrivee): self { $this->villeArrivee = $villeArrivee; return $this; }
 
-    public function getVilleArrivee(): ?string
-    {
-        return $this->villeArrivee;
-    }
+    public function getDateDepart(): ?\DateTimeImmutable { return $this->dateDepart; }
+    public function setDateDepart(\DateTimeImmutable $dateDepart): self { $this->dateDepart = $dateDepart; return $this; }
 
-    public function setVilleArrivee(string $villeArrivee): self
-    {
-        $this->villeArrivee = $villeArrivee;
-        return $this;
-    }
+    public function getNbPlaces(): ?int { return $this->nbPlaces; }
+    public function setNbPlaces(int $nbPlaces): self { $this->nbPlaces = $nbPlaces; return $this; }
 
-    public function getDateDepart(): ?\DateTimeImmutable
-    {
-        return $this->dateDepart;
-    }
+    public function getPrix(): ?float { return $this->prix; }
+    public function setPrix(float $prix): self { $this->prix = $prix; return $this; }
 
-    public function setDateDepart(\DateTimeImmutable $dateDepart): self
-    {
-        $this->dateDepart = $dateDepart;
-        return $this;
-    }
+    public function isEcologique(): bool { return $this->ecologique; }
+    public function setEcologique(bool $ecologique): self { $this->ecologique = $ecologique; return $this; }
 
-    public function getNbPlaces(): ?int
-    {
-        return $this->nbPlaces;
-    }
-
-    public function setNbPlaces(int $nbPlaces): self
-    {
-        $this->nbPlaces = $nbPlaces;
-        return $this;
-    }
-
-    public function getPrix(): ?float
-    {
-        return $this->prix;
-    }
-
-    public function setPrix(float $prix): self
-    {
-        $this->prix = $prix;
-        return $this;
-    }
-
-    public function isEcologique(): bool
-    {
-        return $this->ecologique;
-    }
-
-    public function setEcologique(bool $ecologique): self
-    {
-        $this->ecologique = $ecologique;
-        return $this;
-    }
-
-    public function getChauffeur(): ?User
-    {
-        return $this->chauffeur;
-    }
-
-    public function setChauffeur(User $chauffeur): self
-    {
-        $this->chauffeur = $chauffeur;
-        return $this;
-    }
+    public function getChauffeur(): ?User { return $this->chauffeur; }
+    public function setChauffeur(User $chauffeur): self { $this->chauffeur = $chauffeur; return $this; }
 
     /** @return Collection<int, Reservation> */
-    public function getReservations(): Collection
-    {
-        return $this->reservations;
-    }
+    public function getReservations(): Collection { return $this->reservations; }
 
     public function addReservation(Reservation $reservation): self
     {
@@ -209,42 +145,24 @@ class Trajet
             fn(int $total, $reservation) => $total + (int) $reservation->getPlaces(),
             0
         );
-
         return max(0, (int)$this->nbPlaces - $placesReservees);
     }
 
-    public function isActif(): bool
-    {
-        return $this->actif;
-    }
-
-    public function setActif(bool $actif): self
-    {
-        $this->actif = $actif;
-        return $this;
-    }
+    public function isActif(): bool { return $this->actif; }
+    public function setActif(bool $actif): self { $this->actif = $actif; return $this; }
 
     public function getDepartLat(): ?float { return $this->departLat; }
-public function setDepartLat(?float $departLat): self { $this->departLat = $departLat; return $this; }
+    public function setDepartLat(?float $departLat): self { $this->departLat = $departLat; return $this; }
 
-public function getDepartLng(): ?float { return $this->departLng; }
-public function setDepartLng(?float $departLng): self { $this->departLng = $departLng; return $this; }
+    public function getDepartLng(): ?float { return $this->departLng; }
+    public function setDepartLng(?float $departLng): self { $this->departLng = $departLng; return $this; }
 
-public function getArriveeLat(): ?float { return $this->arriveeLat; }
-public function setArriveeLat(?float $arriveeLat): self { $this->arriveeLat = $arriveeLat; return $this; }
+    public function getArriveeLat(): ?float { return $this->arriveeLat; }
+    public function setArriveeLat(?float $arriveeLat): self { $this->arriveeLat = $arriveeLat; return $this; }
 
-public function getArriveeLng(): ?float { return $this->arriveeLng; }
-public function setArriveeLng(?float $arriveeLng): self { $this->arriveeLng = $arriveeLng; return $this; }
+    public function getArriveeLng(): ?float { return $this->arriveeLng; }
+    public function setArriveeLng(?float $arriveeLng): self { $this->arriveeLng = $arriveeLng; return $this; }
 
-public function getVoiture(): ?Voiture
-{
-    return $this->voiture;
-}
-
-public function setVoiture(?Voiture $voiture): self
-{
-    $this->voiture = $voiture;
-    return $this;
-}
-
+    public function getVoiture(): ?Voiture { return $this->voiture; }
+    public function setVoiture(?Voiture $voiture): self { $this->voiture = $voiture; return $this; }
 }

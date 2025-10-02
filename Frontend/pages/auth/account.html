@@ -12,25 +12,25 @@
     <div class="mb-4" id="user-info"></div>
 
     <div class="row g-4">
-        <div class="col-md-6">
+        <div class="col-md-6" data-show="Role_CHAUFFEUR">
             <a href="/creertrajet" class="btn btn-success w-100" data-link>Créer un trajet</a>
         </div>
-        <div class="col-md-6">
+        <div class="col-md-6" data-show="ROLE_CHAUFFEUR|ROLE_PASSAGER">
             <a href="/historique" class="btn btn-success w-100" data-link>Voir mes trajets</a>
         </div>
 
         <!-- ✅ ICI : URL correcte vers la route SPA /voiture -->
-        <div class="col-md-6">
+        <div class="col-md-6" data-show="ROLE_CHAUFFEUR">
             <a href="/voiture" class="btn btn-success w-100" data-link>Ajouter un véhicule</a>
         </div>
 
-        <div class="col-md-6">
+        <div class="col-md-6" data-show="ROLE_CHAUFFEUR|ROLE_PASSAGER">
             <a href="/preferences" class="btn btn-success w-100" data-link>Gérer mes préférences</a>
         </div>
-        <div class="col-md-6">
+        <div class="col-md-6" data-show="connected">
             <a href="/editPassword" class="btn btn-warning w-100" data-link>Modifier mon mot de passe</a>
         </div>
-        <div class="col-md-6">
+        <div class="col-md-6" data-show="connected">
             <button class="btn btn-primary w-100">➕ Ajouter des crédits</button>
         </div>
     </div>

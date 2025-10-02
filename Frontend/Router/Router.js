@@ -1,84 +1,158 @@
-import Route from "./Route.js";
-import { allRoutes, websiteName } from "./allRoutes.js";
-import { showAndHideElementsForRoles } from "../js/auth/auth.js";
+// === IMPORTS ===
+import { allRoutes as ROUTES } from "./allRoutes.js";
+import {
+    clearAuthCookies,
+    isAuthenticated,
+    userHasRequired,
+    showAndHideElementsForRoles,
+    getRolesFromToken,
+    getRole,
+} from "../js/auth/auth.js";
 
-if (window.location.pathname === "/index.html") {
-    history.replaceState({}, "", "/");
+const SITE_NAME = "EcoRide";
+
+console.log("[DEBUG] Routes chargées :", ROUTES.map(r => r.url));
+
+/** Normalise le path pour la résolution des routes */
+function normalizePath(pathname) {
+    let p = pathname.replace("/Frontend", "");
+    if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
+    return p || "/";
 }
 
-const route404 = new Route("/404", "Page introuvable", "/pages/404.html");
+/** Retourne la route par URL, sinon null */
+function getRouteByUrl(pathname) {
+    const p = normalizePath(pathname);
+    const route = ROUTES.find(r => r.url === p) || null;
+    console.log("[Router] Recherche route pour", `"${p}"`, "→", route ? route.url : "null");
+    return route;
+}
 
-const getRouteByUrl = (url) => allRoutes.find(route => route.url === url) || route404;
+/** Charge le script JS associé à la route */
+async function loadRouteScript(pathJS) {
+    if (!pathJS) return;
+    const id = `route-script:${pathJS}`;
+    const existing = document.getElementById(id);
+    if (existing) existing.remove();
 
-const LoadContentPage = async () => {
-    const rawPath = window.location.pathname;
-    const cleanedPath = window.location.pathname.replace("/Frontend", "") || "/";
+    const s = document.createElement("script");
+    s.type = "module";
+    s.id = id;
+    s.src = new URL(`/${pathJS.replace(/^\.?\//, "")}`, location.origin).toString();
+    document.body.appendChild(s);
 
-    console.log("➡️ URL demandée :", rawPath);
-    console.log("🧼 Chemin nettoyé :", cleanedPath);
+    await new Promise((ok, ko) => {
+        s.onload = ok;
+        s.onerror = ko;
+    });
+}
 
-    const actualRoute = getRouteByUrl(cleanedPath);
-    console.log("🧭 Route trouvée :", actualRoute);
+/** Charge le contenu HTML */
+async function loadHtmlInto(container, pathHtml) {
+    if (!pathHtml) return;
+    const cleaned = pathHtml.replace(/^\.?\//, "");
+    const url = new URL(`/${cleaned}`, location.origin).toString();
+
+    const res = await fetch(url, { cache: "no-cache" });
+    if (!res.ok) throw new Error(`Page HTML introuvable (${res.status}) : ${url}`);
+    container.innerHTML = await res.text();
+}
+
+/** Met à jour l’UI pour le lien actif */
+function updateActiveLinks(currentPath) {
+    document.querySelectorAll("nav a").forEach(a => {
+        if (a.getAttribute("href") === currentPath) {
+            a.classList.add("active");
+        } else {
+            a.classList.remove("active");
+        }
+    });
+}
+
+/** Applique la visibilité UI selon les rôles courants */
+function refreshRoleUI() {
+    const tokenRoles = getRolesFromToken();
+    const rolesToCheck = tokenRoles.length ? tokenRoles : getRole(); // getRole() renvoie []
+    showAndHideElementsForRoles(rolesToCheck);
+}
+
+/** Navigation principale */
+export async function LoadContentPage() {
+    const currentPath = normalizePath(window.location.pathname);
+    let route = getRouteByUrl(currentPath);
+
+    if (!route) {
+        console.warn("[Router] Route introuvable pour", currentPath);
+        route = getRouteByUrl("/") || getRouteByUrl("/404");
+        if (!route) return;
+        if (route.url !== currentPath) {
+            history.replaceState({}, "", route.url);
+        }
+    }
+
+    // Garde d’accès
+    const authz = route.authorize || [];
+    if (!userHasRequired(authz)) {
+        if (!isAuthenticated()) {
+            // session invalide → on nettoie et on redirige
+            clearAuthCookies();
+            history.replaceState({}, "", "/signin");
+            alert("Tu dois être connecté pour accéder à cette page.");
+        } else {
+            history.replaceState({}, "", "/");
+            alert("Accès refusé : rôle insuffisant.");
+        }
+        // Après redirection, on rafraîchit l’UI des rôles
+        refreshRoleUI();
+        return;
+    }
+
+    document.title = `${route.title} | ${SITE_NAME}`;
+    const container = document.querySelector("#app") || document.body;
 
     try {
-        const res = await fetch(actualRoute.pathHtml);
-        if (!res.ok) throw new Error("Page HTML introuvable");
-
-        const html = await res.text();
-        const container = document.getElementById("main-page");
-        if (!container) throw new Error("Conteneur #main-page introuvable");
-
-        container.innerHTML = html;
-        document.title = `${actualRoute.title} - ${websiteName}`;
-
-        showAndHideElementsForRoles();
-
-        if (actualRoute.pathJS) {
-            try {
-                // Support 1 ou plusieurs scripts par route
-                const jsFiles = Array.isArray(actualRoute.pathJS) ? actualRoute.pathJS : [actualRoute.pathJS];
-
-                for (const jsFile of jsFiles) {
-                    const module = await import(`../${jsFile}`);
-                    console.log("📦 Module chargé :", jsFile);
-
-                    // Priorité aux points d'entrée nommés si présents
-                    if (typeof module.initSigninPage === "function") module.initSigninPage();
-                    else if (typeof module.initSignupPage === "function") module.initSignupPage();
-                    else if (typeof module.initAccountPage === "function") module.initAccountPage();
-                    else if (typeof module.initHomePage === "function") module.initHomePage();
-                    else if (typeof module.initCovoituragesPage === "function") module.initCovoituragesPage();
-                    else if (typeof module.initVoiturePage === "function") module.initVoiturePage();
-                    else if (typeof module.initRecherchePage === "function") module.initRecherchePage(); // 👈 utile si ton module exporte cette fonction
-                    else if (typeof module.default === "function") module.default(); // fallback sur export default
-                    else console.warn("⚠️ Aucun point d’entrée JS trouvé dans :", jsFile);
-                }
-            } catch (err) {
-                console.error("❌ Erreur import JS :", err);
-            }
+        await loadHtmlInto(container, route.pathHtml);
+        if (route.pathJS) await loadRouteScript(route.pathJS);
+    } catch (e) {
+        console.error(e);
+        if (route.url !== "/404") {
+            history.replaceState({}, "", "/404");
+            // rafraîchir l'UI même si on passe en 404
+            refreshRoleUI();
+            return;
         }
-
-    } catch (err) {
-        console.error("❌ Erreur de chargement :", err);
-        document.getElementById("main-page").innerHTML = `
-      <div class="text-danger text-center py-5">
-        <h1>Erreur 404</h1>
-        <p>Page introuvable ou inaccessible.</p>
-      </div>`;
+        container.innerHTML = `<div class="container py-5">
+      <h1 class="display-6">Page introuvable</h1>
+      <p class="text-muted">${String(e.message)}</p>
+    </div>`;
     }
-};
 
-// Navigation SPA
-document.addEventListener("click", (e) => {
-    const link = e.target.closest("a[data-link]");
-    if (link) {
-        e.preventDefault();
-        window.history.pushState({}, "", link.getAttribute("href"));
-        LoadContentPage();
-    }
+    updateActiveLinks(currentPath);
+    // Toujours rafraîchir la nav/éléments conditionnels après rendu
+    refreshRoleUI();
+}
+
+/** Intercepte les clics sur les liens */
+document.addEventListener("click", e => {
+    const a = e.target.closest("a");
+    if (!a) return;
+    const href = a.getAttribute("href");
+    if (!href || href.startsWith("http")) return;
+    e.preventDefault();
+    navigateTo(href);
 });
 
-window.onpopstate = LoadContentPage;
+export function navigateTo(path) {
+    history.pushState({}, "", path);
+    LoadContentPage();
+}
 
-// Chargement initial
+window.addEventListener("popstate", LoadContentPage);
+
+// Rafraîchir l’UI dès qu’un changement d’auth survient (login/logout)
+window.addEventListener("auth:changed", () => {
+    refreshRoleUI();
+});
+
+// Démarrage
 LoadContentPage();

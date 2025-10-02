@@ -4,9 +4,9 @@ namespace App\Entity;
 
 use App\Repository\PreferenceRepository;
 use Doctrine\ORM\Mapping as ORM;
-use App\Entity\User;
 
 #[ORM\Entity(repositoryClass: PreferenceRepository::class)]
+#[ORM\Table(name: 'preference')]
 class Preference
 {
     #[ORM\Id]
@@ -14,20 +14,28 @@ class Preference
     #[ORM\Column(type: 'integer')]
     private ?int $id = null;
 
-    #[ORM\Column(type: 'boolean')]
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private bool $fumeur = false;
 
-    #[ORM\Column(type: 'boolean')]
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private bool $animaux = false;
 
-    #[ORM\Column(type: 'boolean')]
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private bool $musique = false;
 
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $autres = null;
 
-    #[ORM\OneToOne(inversedBy: 'preference', cascade: ['persist', 'remove'])]
-    #[ORM\JoinColumn(nullable: false)]
+    // Propriété "owning side" (c'est elle qui porte la FK)
+    // Inverse = User#preference
+    #[ORM\OneToOne(inversedBy: 'preference', targetEntity: User::class, cascade: ['persist'])]
+    #[ORM\JoinColumn(
+        name: 'utilisateur_id',
+        referencedColumnName: 'id',
+        nullable: true,
+        unique: true,
+        onDelete: 'CASCADE'
+    )]
     private ?User $utilisateur = null;
 
     public function getId(): ?int
@@ -84,9 +92,15 @@ class Preference
         return $this->utilisateur;
     }
 
-    public function setUtilisateur(User $utilisateur): self
+    public function setUtilisateur(?User $utilisateur): self
     {
         $this->utilisateur = $utilisateur;
+
+        // 🔁 garder la relation bidirectionnelle cohérente
+        if ($utilisateur && $utilisateur->getPreference() !== $this) {
+            $utilisateur->setPreference($this);
+        }
+
         return $this;
     }
 }

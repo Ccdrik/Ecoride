@@ -5,9 +5,7 @@ html {
     position: relative;
     min-height: 100%;
     background-color: $black;
-
 }
-
 
 main {
     margin-bottom: 270px;
@@ -25,10 +23,7 @@ p,
 a,
 .erreur {
     color: $primary;
-
-
 }
-
 
 .navbar-brand,
 .nav-link,
@@ -47,7 +42,6 @@ h2 {
     filter: invert(1);
 }
 
-
 .hero-scene {
     background: url(../Images/Fondresize.jpg) center center/cover;
     width: 100%;
@@ -56,7 +50,6 @@ h2 {
     align-items: center;
     justify-content: center;
     color: $black;
-
 }
 
 .hero-scene-content h1 {
@@ -65,9 +58,7 @@ h2 {
     text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
     text-align: center;
     padding: 0 1rem;
-
 }
-
 
 .table-center {
     width: 100%;
@@ -75,7 +66,6 @@ h2 {
     margin: 30px auto;
     display: flex;
     justify-content: center;
-
 }
 
 .table-style {
@@ -85,7 +75,6 @@ h2 {
     background-color: $dark;
     font-family: $font-family-serif;
     text-align: center;
-
     border-radius: 10px;
 }
 
@@ -95,7 +84,6 @@ h2 {
 .form-select {
     width: 50%;
     margin: 0 auto;
-
 }
 
 th,
@@ -118,19 +106,13 @@ tr:hover {
     background-color: lighten($black, 10%);
 }
 
-
-
 .chauffeur {
     display: flex;
     align-items: center;
     justify-content: center;
     margin: 20px auto;
     gap: 20px;
-
 }
-
-
-
 
 .chauffeur-photo {
     width: 150px;
@@ -146,14 +128,10 @@ tr:hover {
     transform: scale(1.05);
 }
 
-
-
-
 .input-group-text input[type="checkbox"] {
     width: 24px;
     height: 24px;
 }
-
 
 .search-form {
     display: flex;
@@ -163,7 +141,6 @@ tr:hover {
     gap: 10px;
     background-color: $dark;
     margin-top: 5px;
-
 }
 
 .checkbox-center {
@@ -172,28 +149,18 @@ tr:hover {
 
     .form-check-label {
         color: $primary;
-
     }
-
-
-
 }
-
-
-
 
 .checkbox {
     display: flex;
     align-items: center;
-
 }
 
 .date {
     width: 300px;
     height: 50px;
-
     font-size: 18px;
-
 }
 
 button.btn-primary {
@@ -205,17 +172,12 @@ button.btn-primary {
     font-family: $font-family-serif;
     font-size: 18px;
     margin-bottom: 10px;
-
-
 }
 
 .presentation {
     margin-top: 10px;
     color: $primary;
 }
-
-
-
 
 .contact {
     form {
@@ -237,7 +199,6 @@ button.btn-primary {
     }
 
     label {
-
         display: inline-block;
         width: 90px;
         text-align: left;
@@ -246,52 +207,31 @@ button.btn-primary {
 
     input,
     textarea {
-        /* On s'assure que les champs texte ont la même police
-           Par défaut, les zones de texte ont une police à chasse
-           fixe. */
         font: 1em sans-serif;
-
-        /* Taille uniforme pour des champs */
         width: 300px;
         box-sizing: border-box;
-
-        /* On utilise la même bordure que pour le formulaire */
         border: 1px solid #999;
     }
 
     input:focus,
     textarea:focus {
-        /* On rajoute une mise en avant pour les éléments avec
-           le focus. */
         border-color: #000;
     }
 
     textarea {
-        /* On aligne les textes sur plusieurs lignes avec leur
-           libellé. */
         vertical-align: top;
-
-        /* On fournit un peut d'espace pour saisir du texte. */
         height: 5em;
-
-        /* On permet de redimensionner verticalement. */
         resize: vertical;
     }
 
     .button {
-        /* On aligne les boutons avec les champs texte. */
         padding-left: 90px;
-        /* La même taille que les libellés */
     }
 
     button {
-        /* Une marge supplémentaire représentant approximativement
-           le même espace qu'entre les libellés et les champs. */
         margin-left: 0.5em;
     }
-
 }
-
 
 .table-center {
     display: flex;
@@ -299,7 +239,6 @@ button.btn-primary {
     align-items: center;
     flex-direction: column;
     padding: 20px;
-
 }
 
 .table-style {
@@ -341,7 +280,6 @@ h2 {
 }
 
 footer.footer {
-
     padding: 15px;
     position: absolute;
     bottom: 0;
@@ -351,10 +289,42 @@ footer.footer {
     font-size: 18px;
 }
 
-
-
 @media screen and (max-width: 576px) {
     .hero-scene-content h1 {
         font-size: 1.5rem;
     }
+}
+
+// === ADMIN PAGE ===
+/* Conteneur admin limité */
+.table-style.container {
+    max-width: 1100px;
+}
+
+/* Boîte fixe pour les graphiques */
+.chart-box {
+    height: 280px;
+    max-height: 320px;
+    min-height: 220px;
+    width: 100%;
+    max-width: 100%;
+    position: relative;
+}
+
+/* Canvas prend la taille de la boîte */
+.chart-box>canvas {
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+}
+
+/* Tables scrollables si trop larges */
+.table-style .table {
+    table-layout: auto;
+    width: 100%;
+}
+
+.table-style .table-responsive,
+.table-style {
+    overflow-x: auto;
 }

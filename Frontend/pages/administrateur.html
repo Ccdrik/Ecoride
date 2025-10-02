@@ -1,45 +1,110 @@
-<div class="scene-content text-center">
-    <h1>Voyager vert avec EcoRide !</h1>
-    <div class="hero-scene">
-
+<div id="admin-root">
+    <div class="scene-content text-center">
+        <h1>Voyager vert avec EcoRide !</h1>
+        <div class="hero-scene"></div>
+        <div class="hero-scene-content"></div>
     </div>
-    <div class="hero-scene-content">
 
+    <div class="mb-3 text-center">
+        <h1>Gestion des comptes utilisateurs</h1>
     </div>
-</div>
 
-<div class="mb-3 text-center">
-    <h1>Gestion des comptes utilisateurs</h1>
-</div>
+    <div class="table-style container my-5">
+        <h2 class="mb-4">
+            Voici la liste des comptes actifs sur la plateforme.
+            Vous pouvez suspendre ou réactiver un compte si nécessaire.
+        </h2>
 
-<div class="table-style container my-5">
-
-    <h2 class="mb-4">Voici la liste des comptes actifs sur la plateforme. Vous pouvez suspendre un compte si nécessaire.
-    </h2>
-
-    <!-- Tableau de comptes -->
-    <table class="table table-bordered table-striped">
-        <thead class="table-success">
-            <tr>
-                <th>Nom d'utilisateur</th>
-                <th>Email</th>
-                <th>Rôle</th>
-                <th>Statut</th>
-                <th>Action</th>
-            </tr>
-        </thead>
-        <tbody id="admin-users-table"></tbody>
-    </table>
-
-    <hr>
-    <h2 class="text-center">Statistiques</h2>
-    <div class="row">
-        <div class="col-md-6">
-            <canvas id="trajetsChart"></canvas>
+        <!-- Barre de recherche -->
+        <div class="input-group mb-3" style="max-width: 480px;">
+            <input id="admin-search" type="text" class="form-control" placeholder="Rechercher (email, pseudo)">
+            <button id="admin-search-btn" class="btn btn-outline-secondary">Rechercher</button>
         </div>
-        <div class="col-md-6">
-            <canvas id="creditsChart"></canvas>
-        </div>
-    </div>
 
-</div>
+        <!-- Message -->
+        <div id="admin-msg" class="alert d-none" role="alert"></div>
+
+        <!-- Tableau des comptes -->
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped align-middle">
+                <thead class="table-success">
+                    <tr>
+                        <th>Nom d'utilisateur</th>
+                        <th>Email</th>
+                        <th>Rôle</th>
+                        <th>Statut</th>
+                        <th style="width:140px">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="admin-users-table">
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">Chargement…</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <nav aria-label="Pagination des utilisateurs">
+            <ul class="pagination" id="admin-pagination"></ul>
+        </nav>
+
+        <hr class="my-5">
+
+        <h2 class="text-center">Statistiques</h2>
+
+        <div class="row g-4">
+            <!-- Trajets par jour -->
+            <div class="col-md-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header">Trajets par jour (7 derniers jours)</div>
+                    <div class="card-body">
+                        <div class="chart-box" style="height:280px;">
+                            <canvas id="trajetsChart"></canvas>
+                        </div>
+                        <div class="small text-muted mt-2" id="trajetsTotals"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Réservations par statut -->
+            <div class="col-md-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header">Réservations par statut</div>
+                    <div class="card-body">
+                        <div class="chart-box" style="height:280px;">
+                            <canvas id="reservationsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mt-1">
+            <!-- Comptes créés / rôles -->
+            <div class="col-md-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header">Comptes créés</div>
+                    <div class="card-body">
+                        <ul class="list-unstyled m-0" id="usersByRole">
+                            <li class="text-muted">Chargement…</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trajets par statut -->
+            <div class="col-md-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header">Trajets par statut</div>
+                    <div class="card-body">
+                        <ul class="list-unstyled m-0" id="trajetsByStatus">
+                            <li class="text-muted">Chargement…</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /.table-style container -->
+</div><!-- /#admin-root -->

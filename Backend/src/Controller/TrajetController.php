@@ -16,12 +16,12 @@ class TrajetController extends AbstractController
 {
     public function __construct(private EntityManagerInterface $em) {}
 
-    // POST /api/trajets : créer un trajet (protégé)
+    
     #[IsGranted('ROLE_CHAUFFEUR')]
     #[Route('/api/trajets', name: 'api_trajet_create', methods: ['POST'])]
     public function create(Request $request): JsonResponse
     {
-        // 🔐 Sécurité : s'assurer qu'on a bien un user
+        
         $user = $this->getUser();
         if (!$user) {
             return new JsonResponse(['error' => 'Authentification requise'], 401);

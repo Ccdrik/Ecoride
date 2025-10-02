@@ -1,98 +1,143 @@
-import { setToken, setRole } from "./auth.js";
-import { showLoader, hideLoader } from "../loader.js"; // ✅ loader global
 
-export function initSignupPage() {
-    const form = document.getElementById("formulaire-inscription");
+import { navigateTo } from "../../Router.js";
+import { showLoader, hideLoader } from "../loader.js";
+
+const BASE_URL = "http://127.0.0.1:8000";
+
+const RGX = {
+    name: /^[A-Za-zÀ-ÖØ-öø-ÿ' -]{2,60}$/,                           // nom/prénom
+    pseudo: /^[A-Za-zÀ-ÖØ-öø-ÿ0-9_.-]{3,16}$/,                      // 3-16, lettres/chiffres/._-
+    email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i,                        // email
+    password: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).{8,72}$/ // 8-72, 1 maj, 1 min, 1 chiffre, 1 symbole
+};
+
+export default function initSignupPage() {
+    console.log("[signup] init");
+
+    const form = document.getElementById("signup-form");
+    const emailInput = document.getElementById("EmailInput");
+    const pseudoInput = document.getElementById("PseudoInput");
+    const passInput = document.getElementById("PasswordInput");
+    const confirmInput = document.getElementById("ConfirmInput");
+    const roleSelect = document.getElementById("RoleSelect");
+    const btnSignup = document.getElementById("btnSignup");
     const messageDiv = document.getElementById("signup-message");
-    const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
 
-    if (!form || !messageDiv) {
-        console.error("Formulaire ou message non trouvé");
+    const nomInput = document.getElementById("NomInput");
+    const prenomInput = document.getElementById("PrenomInput");
+
+    if (!form || !emailInput || !pseudoInput || !passInput || !confirmInput || !roleSelect || !btnSignup) {
+        console.error("[signup] ❌ éléments manquants dans le HTML");
         return;
     }
 
-    form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-
-        const nom = document.getElementById("NomInput").value.trim();
-        const prenom = document.getElementById("PrenomInput").value.trim();
-        const pseudo = document.getElementById("PseudoInput").value.trim();
-        const email = document.getElementById("EmailInput").value.trim();
-        const password = document.getElementById("PasswordInput").value;
-        const confirm = document.getElementById("ValidatePasswordInput").value;
-        const roleSel = document.getElementById("RoleSelect").value; // ex: "passager", "chauffeur", "passager,chauffeur"
-
-        // ✅ validations front
-        if (!nom || !prenom || !pseudo || !email || !password || !confirm || !roleSel) {
-            return showMessage("Tous les champs sont obligatoires");
-        }
-        if (password !== confirm) {
-            return showMessage("Les mots de passe ne correspondent pas");
-        }
-
-        // ✅ map des rôles vers le format attendu par l’API
-        let roles = [];
-        if (roleSel === "passager,chauffeur") {
-            roles = ["ROLE_PASSAGER", "ROLE_CHAUFFEUR"];
-        } else {
-            roles = [`ROLE_${roleSel.toUpperCase()}`]; // "passager" -> "ROLE_PASSAGER"
-        }
-
-        // ✅ payload EXACT attendu par le backend
-        const payload = { nom, prenom, pseudo, email, password, roles };
-        console.log("payload signup =>", payload);
-
-        // Loader + verrou
-        showLoader("Inscription en cours...");
-        if (submitBtn) submitBtn.disabled = true;
-
-        try {
-            const res = await fetch("http://127.0.0.1:8000/api/signup", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload),
-            });
-
-            // on lit en texte d'abord pour déboguer facilement
-            const raw = await res.text();
-            console.log("Réponse brute signup:", raw);
-
-            let data = {};
-            try { data = raw ? JSON.parse(raw) : {}; } catch { /* JSON invalide */ }
-
-            if (!res.ok) {
-                // affiche le message renvoyé par le backend s’il existe
-                return showMessage(data.error || data.message || "Erreur lors de l'inscription");
-            }
-
-            // Deux cas possibles côté backend :
-            // 1) il renvoie un token directement
-            // 2) il renvoie un message de succès sans token (et tu fais ensuite un /signin)
-            if (data.token) {
-                setToken(data.token);
-                setRole(roleSel.includes("chauffeur") ? "chauffeur" : "passager");
-                showMessage("Inscription réussie, redirection...", "success");
-                setTimeout(() => (window.location.href = "/"), 900);
-            } else {
-                // pas de token -> on affiche succès et on invite à se connecter
-                showMessage("Compte créé, vous pouvez vous connecter.", "success");
-                setTimeout(() => (window.location.href = "/signin"), 1200);
-            }
-        } catch (err) {
-            console.error("Erreur réseau ou serveur :", err);
-            showMessage("Erreur serveur, veuillez réessayer plus tard.");
-        } finally {
-            hideLoader();
-            if (submitBtn) submitBtn.disabled = false;
-        }
-    });
-
-    function showMessage(text, type = "danger") {
+    const showMessage = (text, type = "info") => {
+        if (!messageDiv) return;
         messageDiv.className = `alert alert-${type} text-center`;
         messageDiv.textContent = text;
         messageDiv.classList.remove("d-none");
-    }
-}
+    };
 
-// Appel immédiat
-initSignupPage();
+    const setValidity = (inputEl, isValid, invalidMsg = "") => {
+        const feedback = inputEl?.nextElementSibling; // <div class="invalid-feedback"> juste après l’input
+        if (!inputEl) return;
+        if (isValid) {
+            inputEl.classList.remove("is-invalid");
+            inputEl.classList.add("is-valid");
+            if (feedback) feedback.textContent = "";
+        } else {
+            inputEl.classList.remove("is-valid");
+            inputEl.classList.add("is-invalid");
+            if (feedback && invalidMsg) feedback.textContent = invalidMsg;
+        }
+    };
+
+    const checks = {
+        nom: () => (nomInput ? RGX.name.test(nomInput.value.trim()) : true),
+        prenom: () => (prenomInput ? RGX.name.test(prenomInput.value.trim()) : true),
+        pseudo: () => RGX.pseudo.test(pseudoInput.value.trim()),
+        email: () => RGX.email.test(emailInput.value.trim()),
+        password: () => RGX.password.test(passInput.value),
+        confirm: () => confirmInput.value === passInput.value && confirmInput.value.length > 0,
+        role: () => !!roleSelect.value
+    };
+
+    if (nomInput) nomInput.addEventListener("input", () => setValidity(nomInput, checks.nom(), "Le nom doit contenir au moins 2 lettres."));
+    if (prenomInput) prenomInput.addEventListener("input", () => setValidity(prenomInput, checks.prenom(), "Le prénom doit contenir au moins 2 lettres."));
+    pseudoInput.addEventListener("input", () => setValidity(pseudoInput, checks.pseudo(), "3-16 caractères : lettres, chiffres, . _ -"));
+    emailInput.addEventListener("input", () => setValidity(emailInput, checks.email(), "Adresse email invalide."));
+    passInput.addEventListener("input", () => setValidity(passInput, checks.password(), "8+ caractères, 1 maj, 1 min, 1 chiffre, 1 symbole."));
+    confirmInput.addEventListener("input", () => setValidity(confirmInput, checks.confirm(), "Les mots de passe ne correspondent pas."));
+    roleSelect.addEventListener("change", () => setValidity(roleSelect, checks.role(), "Veuillez choisir un rôle."));
+
+    // ⚠️ Un seul listener submit
+    form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        // 1) Valide tous les champs
+        const v = {
+            nom: checks.nom(),
+            prenom: checks.prenom(),
+            pseudo: checks.pseudo(),
+            email: checks.email(),
+            password: checks.password(),
+            confirm: checks.confirm(),
+            role: checks.role()
+        };
+
+        if (nomInput) setValidity(nomInput, v.nom, "Le nom doit contenir au moins 2 lettres.");
+        if (prenomInput) setValidity(prenomInput, v.prenom, "Le prénom doit contenir au moins 2 lettres.");
+        setValidity(pseudoInput, v.pseudo, "3-16 caractères : lettres, chiffres, . _ -");
+        setValidity(emailInput, v.email, "Adresse email invalide.");
+        setValidity(passInput, v.password, "8+ caractères, 1 maj, 1 min, 1 chiffre, 1 symbole.");
+        setValidity(confirmInput, v.confirm, "Les mots de passe ne correspondent pas.");
+        setValidity(roleSelect, v.role, "Veuillez choisir un rôle.");
+
+        const allOk = Object.values(v).every(Boolean);
+        if (!allOk) {
+            showMessage("Merci de corriger les champs en rouge.", "danger");
+            return;
+        }
+
+        // 2) Prépare correctement les rôles
+        const roles = roleSelect.value.includes(",")
+            ? roleSelect.value.split(",").map(s => s.trim())
+            : [roleSelect.value];
+
+        // 3) Envoi API
+        showLoader();
+        btnSignup.disabled = true;
+        showMessage("Inscription en cours…", "info");
+
+        try {
+            const res = await fetch(`${BASE_URL}/api/signup`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify({
+                    email: emailInput.value.trim(),
+                    pseudo: pseudoInput.value.trim(),
+                    password: passInput.value,
+                    ...(nomInput ? { nom: nomInput.value.trim() } : {}),
+                    ...(prenomInput ? { prenom: prenomInput.value.trim() } : {}),
+                    roles // ✅ on envoie le tableau correct
+                }),
+            });
+
+            if (!res.ok) {
+                const txt = await res.text().catch(() => "");
+                showMessage(txt || "Erreur lors de l’inscription.", "danger");
+                return;
+            }
+
+            showMessage("Inscription réussie ✅ Redirection…", "success");
+            setTimeout(() => navigateTo("/signin"), 600);
+
+        } catch (err) {
+            console.error("[signup] Erreur:", err);
+            showMessage("Erreur réseau lors de l’inscription.", "danger");
+        } finally {
+            hideLoader();
+            btnSignup.disabled = false;
+        }
+    });
+}

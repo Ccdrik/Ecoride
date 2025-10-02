@@ -5,8 +5,10 @@ namespace App\Entity;
 use App\Repository\ReservationRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Annotation\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ReservationRepository::class)]
+#[ORM\Table(name: 'reservation')]
 class Reservation
 {
     #[ORM\Id]
@@ -14,20 +16,22 @@ class Reservation
     #[ORM\Column]
     private ?int $id = null;
 
-    
+    // Passager (inverse de User#reservations)
     #[ORM\ManyToOne(inversedBy: 'reservations')]
     #[ORM\JoinColumn(nullable: false)]
     private ?User $passager = null;
 
-    
-
+    // Nombre de places réservées
     #[Groups(['reservation:read'])]
-    #[ORM\Column]
-    private ?int $nbPlacesReservees = 1;
+    #[ORM\Column(options: ['default' => 1])]
+    #[Assert\NotNull]
+    #[Assert\Positive(message: 'Le nombre de places réservées doit être > 0.')]
+    private int $nbPlacesReservees = 1;
 
+    // Trajet (inverse de Trajet#reservations)
     #[Groups(['reservation:read'])]
     #[ORM\ManyToOne(inversedBy: 'reservations')]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ?Trajet $trajet = null;
 
     public function getId(): ?int
@@ -35,7 +39,18 @@ class Reservation
         return $this->id;
     }
 
-    public function getNbPlacesReservees(): ?int
+    public function getPassager(): ?User
+    {
+        return $this->passager;
+    }
+
+    public function setPassager(?User $passager): self
+    {
+        $this->passager = $passager;
+        return $this;
+    }
+
+    public function getNbPlacesReservees(): int
     {
         return $this->nbPlacesReservees;
     }
@@ -46,21 +61,10 @@ class Reservation
         return $this;
     }
 
-    // ✅ Ajouté pour compatibilité avec getPlacesDisponibles()
+    // ✅ alias utilisé par Trajet::getPlacesDisponibles()
     public function getPlaces(): int
     {
-        return $this->nbPlacesReservees ?? 0;
-    }
-
-    public function getPassager(): ?User
-    {
-        return $this->passager;
-    }
-
-    public function setPassager(User $passager): self
-    {
-        $this->passager = $passager;
-        return $this;
+        return $this->nbPlacesReservees;
     }
 
     public function getTrajet(): ?Trajet
@@ -68,7 +72,7 @@ class Reservation
         return $this->trajet;
     }
 
-    public function setTrajet(Trajet $trajet): self
+    public function setTrajet(?Trajet $trajet): self
     {
         $this->trajet = $trajet;
         return $this;

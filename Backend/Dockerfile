@@ -1,23 +1,24 @@
 FROM php:8.2-cli
 
-# Installer les dépendances système + extensions PHP nécessaires
+# Dépendances système + extensions PHP
 RUN apt-get update && apt-get install -y \
-    git unzip zip curl libpq-dev libonig-dev libxml2-dev libzip-dev \
-    && docker-php-ext-install pdo pdo_mysql
+    git unzip zip curl \
+    autoconf pkg-config libssl-dev \
+    libzip-dev libxml2-dev libonig-dev \
+    libicu-dev \
+    && docker-php-ext-install pdo_mysql zip intl \
+    && rm -rf /var/lib/apt/lists/*
 
-# Installer Composer manuellement (plus stable que via image "composer")
-RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+# Composer
+RUN curl -sS https://getcomposer.org/installer \
+    | php -- --install-dir=/usr/local/bin --filename=composer
 
-# Définir le dossier de travail
+# Extension MongoDB pour PHP (version 2.x requise)
+RUN pecl install mongodb \
+    && docker-php-ext-enable mongodb
+
+
 WORKDIR /app
 
-# Copier uniquement composer.* d'abord pour profiter du cache Docker
-COPY ./composer.json ./composer.lock /app/
 
-# Installer les dépendances PHP
-RUN composer install --no-interaction
-
-# Puis copier le reste du projet Symfony
-COPY . /app
-
-# Port non exposé : Symfony CLI va écouter via le docker-compose
+EXPOSE 8000

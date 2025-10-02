@@ -1,0 +1,145 @@
+<?php
+
+namespace App\DataFixtures;
+
+use App\Entity\User;
+use App\Entity\Trajet;
+use App\Entity\Reservation;
+use Doctrine\Bundle\FixturesBundle\Fixture;
+use Doctrine\Persistence\ObjectManager;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+
+class AppFixtures extends Fixture
+{
+    public function __construct(
+        private UserPasswordHasherInterface $hasher
+    ) {}
+
+    public function load(ObjectManager $manager): void
+    {
+        // ============================
+        // Rôles (adapte si besoin)
+        // ============================
+        $rolePassager  = ['ROLE_USER', 'ROLE_PASSAGER'];
+        $roleChauffeur = ['ROLE_USER', 'ROLE_CHAUFFEUR'];
+        $roleEmploye   = ['ROLE_USER', 'ROLE_EMPLOYE'];
+        $roleAdmin     = ['ROLE_USER', 'ROLE_ADMIN'];
+
+        $plainPassword = 'Test1234!';
+
+        // ============================
+        // 0) User de démo + trajet + réservation
+        // ============================
+        $userDemo = new User();
+        $userDemo->setEmail('john.doe@example.com');
+        if (method_exists($userDemo, 'setNom'))       { $userDemo->setNom('Doe'); }
+        if (method_exists($userDemo, 'setPrenom'))    { $userDemo->setPrenom('John'); }
+        if (method_exists($userDemo, 'setTelephone')) { $userDemo->setTelephone('0600000001'); }
+        if (method_exists($userDemo, 'setPseudo'))    { $userDemo->setPseudo('JohnDoe'); }
+        if (method_exists($userDemo, 'setCredits'))   { $userDemo->setCredits(20); }
+        if (method_exists($userDemo, 'setRoles'))     { $userDemo->setRoles(['ROLE_USER']); }
+        if (method_exists($userDemo, 'setActif'))     { $userDemo->setActif(true); }
+        $userDemo->setPassword($this->hasher->hashPassword($userDemo, 'pass'));
+        $manager->persist($userDemo);
+        $this->addReference('user1', $userDemo);
+
+        $trajetDemo = new Trajet();
+        $trajetDemo->setVilleDepart('Paris');
+        $trajetDemo->setVilleArrivee('Lyon');
+        $trajetDemo->setDateDepart(new \DateTimeImmutable('+2 days'));
+        $trajetDemo->setNbPlaces(3);          // ✅ obligatoire
+        $trajetDemo->setPrix(10);             // ✅ obligatoire
+        $trajetDemo->setEcologique(false);    // explicite
+        $trajetDemo->setChauffeur($userDemo); // ✅ obligatoire
+        // $trajetDemo->setVoiture(...);       // optionnel (nullable)
+        $manager->persist($trajetDemo);
+
+        $reservationDemo = new Reservation();
+        if (method_exists($reservationDemo, 'setPlaces')) { $reservationDemo->setPlaces(2); }
+        $reservationDemo->setTrajet($trajetDemo);
+        if (method_exists($reservationDemo, 'setUser')) {
+            $reservationDemo->setUser($userDemo);
+        } elseif (method_exists($reservationDemo, 'setPassager')) {
+            $reservationDemo->setPassager($userDemo);
+        }
+        $manager->persist($reservationDemo);
+        $this->addReference('trajet1', $trajetDemo);
+
+        // ============================
+        // 1) 10 PASSAGERS
+        // ============================
+        for ($i = 1; $i <= 10; $i++) {
+            $u = new User();
+            $u->setEmail(sprintf('passager%d@ecoride.local', $i));
+            if (method_exists($u, 'setNom'))       { $u->setNom("Passager$i"); }
+            if (method_exists($u, 'setPrenom'))    { $u->setPrenom("Prenom$i"); }
+            if (method_exists($u, 'setTelephone')) { $u->setTelephone(sprintf('060000%04d', $i)); }
+            if (method_exists($u, 'setPseudo'))    { $u->setPseudo("passager$i"); }
+            if (method_exists($u, 'setRoles'))     { $u->setRoles($rolePassager); }
+            if (method_exists($u, 'setCredits'))   { $u->setCredits(50); }
+            if (method_exists($u, 'setActif'))     { $u->setActif(true); }
+            $u->setPassword($this->hasher->hashPassword($u, $plainPassword));
+            $manager->persist($u);
+
+                if ($i === 1) {
+        $this->addReference('user2', $u);
+    }
+
+        }
+
+        // ============================
+        // 2) 10 CHAUFFEURS (voiture ajoutée ailleurs si besoin)
+        // ============================
+        for ($i = 1; $i <= 10; $i++) {
+            $u = new User();
+            $u->setEmail(sprintf('chauffeur%d@ecoride.local', $i));
+            if (method_exists($u, 'setNom'))       { $u->setNom("Chauffeur$i"); }
+            if (method_exists($u, 'setPrenom'))    { $u->setPrenom("Prenom$i"); }
+            if (method_exists($u, 'setTelephone')) { $u->setTelephone(sprintf('061000%04d', $i)); }
+            if (method_exists($u, 'setPseudo'))    { $u->setPseudo("chauffeur$i"); }
+            if (method_exists($u, 'setRoles'))     { $u->setRoles($roleChauffeur); }
+            if (method_exists($u, 'setCredits'))   { $u->setCredits(100); }
+            if (method_exists($u, 'setActif'))     { $u->setActif(true); }
+            $u->setPassword($this->hasher->hashPassword($u, $plainPassword));
+            $manager->persist($u);
+
+            // Tu peux créer ici une Voiture et la lier au chauffeur si tu veux
+        }
+
+        // ============================
+        // 3) 5 EMPLOYÉS
+        // ============================
+        for ($i = 1; $i <= 5; $i++) {
+            $u = new User();
+            $u->setEmail(sprintf('employe%d@ecoride.local', $i));
+            if (method_exists($u, 'setNom'))       { $u->setNom("Employe$i"); }
+            if (method_exists($u, 'setPrenom'))    { $u->setPrenom('Prenom'.$i); }
+            if (method_exists($u, 'setTelephone')) { $u->setTelephone(sprintf('062000%04d', $i)); }
+            if (method_exists($u, 'setPseudo'))    { $u->setPseudo("employe$i"); }
+            if (method_exists($u, 'setRoles'))     { $u->setRoles($roleEmploye); }
+            if (method_exists($u, 'setCredits'))   { $u->setCredits(20); }
+            if (method_exists($u, 'setActif'))     { $u->setActif(true); }
+            $u->setPassword($this->hasher->hashPassword($u, $plainPassword));
+            $manager->persist($u);
+        }
+
+        // ============================
+        // 4) 2 ADMINS
+        // ============================
+        for ($i = 1; $i <= 2; $i++) {
+            $u = new User();
+            $u->setEmail(sprintf('admin%d@ecoride.local', $i));
+            if (method_exists($u, 'setNom'))       { $u->setNom("Admin$i"); }
+            if (method_exists($u, 'setPrenom'))    { $u->setPrenom('Super'); }
+            if (method_exists($u, 'setTelephone')) { $u->setTelephone(sprintf('063000%04d', $i)); }
+            if (method_exists($u, 'setPseudo'))    { $u->setPseudo("admin$i"); }
+            if (method_exists($u, 'setRoles'))     { $u->setRoles($roleAdmin); }
+            if (method_exists($u, 'setCredits'))   { $u->setCredits(200); }
+            if (method_exists($u, 'setActif'))     { $u->setActif(true); }
+            $u->setPassword($this->hasher->hashPassword($u, $plainPassword));
+            $manager->persist($u);
+        }
+
+        $manager->flush();
+    }
+}

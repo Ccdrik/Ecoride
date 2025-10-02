@@ -13,16 +13,17 @@
             <h1 class="text-center">Connexion</h1>
         </div>
         <div class="mb-3">
-            <input type="email" class="form-control" id="EmailInput" placeholder="test@mail.fr">
+            <input type="email" class="form-control" id="EmailInput" placeholder="test@mail.fr" required>
             <div class="invalid-feedback text-center">
                 Le mail et le mot de passe ne correspondent pas !
             </div>
         </div>
         <div class="mb-3">
-            <input type="password" class="form-control" id="PasswordInput" placeholder="**********">
+            <input type="password" class="form-control" id="PasswordInput" placeholder="**********" required>
         </div>
         <div class="text-center">
-            <button type="button" class="btn btn-primary" id="btnSignin">Connexion</button>
+            <!-- ✅ Correction : type="submit" au lieu de type="button" -->
+            <button type="submit" class="btn btn-primary" id="btnSignin">Connexion</button>
         </div>
     </form>
 
